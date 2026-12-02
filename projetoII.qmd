@@ -1,0 +1,748 @@
+---
+title: "Acidentes de carro"
+author: "Olga Grichtchouk"
+format:
+  dashboard:
+     theme: sandstone
+     mainfont: "Montserrat"
+     orientation: columns
+     expandable: True
+     scrolling: False
+     nav-buttons:
+      - icon: github
+        href: https://github.com/Olgagg93
+---
+
+```{=html}
+<style>
+/* 1. Fundo geral escuro (tom carvão profundo que harmoniza com o Sandstone) */
+body, 
+.quarto-dashboard, 
+.quarto-dashboard .bslib-page-fill {
+  background-color: #242522 !important;
+}
+
+/* 2. Cartões claros com bordas limpas para alto contraste na leitura */
+.card, .bslib-card {
+  background-color: #ffffff !important;
+  border: 1px solid #3e3f3a !important;
+  border-radius: 6px !important;
+}
+
+/* Garante fundo branco e texto escuro dentro de TODAS as abas */
+.card-body,
+.tab-content,
+.tab-pane,
+.panel-tabset .tab-content {
+  background-color: #ffffff !important;
+  color: #3e3f3a !important;
+}
+
+/* Barra de título dos cartões */
+.card-header {
+  background-color: #3e3f3a !important;
+  color: #f8f5f0 !important;
+  font-weight: 600 !important;
+  border-bottom: 2px solid #f47c3c !important;
+}
+
+/* Garante que as caixas de valor (valuebox) mantenham suas cores próprias */
+.bslib-value-box.bg-danger {
+  background-color: #d9534f !important; /* Vermelho-tijolo Sandstone */
+  color: #ffffff !important;
+}
+
+.bslib-value-box.bg-success {
+  background-color: #93c54b !important; /* Verde-oliva Sandstone */
+  color: #ffffff !important;
+}
+
+/* Impede que o .card-body branco cubra a cor de fundo do valuebox */
+.bslib-value-box .card-body,
+.bslib-value-box .value-box-grid,
+.bslib-value-box .value-box-area,
+.bslib-value-box .value-box-showcase {
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+
+/* 3. Corrige o corte superior nos ícones das caixas de valor (valuebox) */
+.bslib-value-box .value-box-showcase {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  overflow: visible !important;
+}
+
+.bslib-value-box .value-box-showcase i,
+.bslib-value-box .value-box-showcase .bi {
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+}
+
+/* Barra de título dos cartões: ligeiramente mais clara que o fundo */
+.card-header {
+  background-color:#134b70 !important;
+  color: #f8f5f0 !important;
+  font-weight: 600 !important;
+  border-bottom: 2px solid #f47c3c !important;
+}
+
+/* 4. Fundo escuro da barra de abas (Sandstone Primary) */
+.panel-tabset .nav-tabs,
+.card-header-tabs {
+  background-color: #3e3f3a !important;
+  padding: 6px 6px 0 6px !important;
+  border-radius: 6px 6px 0 0;
+  border-bottom: 2px solid #1a1a1a !important;
+  margin: 0 !important;
+}
+
+/* Texto das abas inativas (bege-areia claro do Sandstone) */
+.panel-tabset .nav-tabs .nav-link,
+.card-header-tabs .nav-link {
+  color: #f8f5f0 !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-top: 3px solid transparent !important;
+  margin-right: 4px;
+  font-weight: 500;
+}
+
+/* Efeito ao passar o mouse sobre uma aba inativa */
+.panel-tabset .nav-tabs .nav-link:hover,
+.card-header-tabs .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+  border-radius: 4px 4px 0 0;
+}
+
+/* Aba ativa com borda superior laranja (#f47c3c) */
+.panel-tabset .nav-tabs .nav-link.active,
+.card-header-tabs .nav-link.active {
+  background-color: #ffffff !important;
+  color: #3e3f3a !important;
+  border-top: 3px solid #f47c3c !important;
+  font-weight: 700 !important;
+  border-radius: 4px 4px 0 0;
+}
+</style>
+```
+
+
+```{r}
+#| include: false
+library(ggplot2)
+library(dplyr)
+library(readr)
+library(geobr)
+library(plotly)
+library(crosstalk)
+
+dados <- readRDS("dados_dashboard.rds")
+
+
+# 1. INDICADORES PARA VALUEBOXES E GRÁFICOS — ABA 1 E ABA 2
+
+obitos_total <- dados |>
+  filter(
+    Cod_local == 0,
+    Sexo == "Total",
+    Faixa_etaria == "Total"
+  ) 
+
+
+# Métricas calculadas diretamente da base (Brasil, 2000–2024)
+total_obitos_br <- sum(obitos_total$Obitos, na.rm = TRUE)
+taxa_br_media   <- round(mean(obitos_total$Taxa_mortalidade, na.rm = TRUE), 2)
+
+
+
+```
+
+# **Introdução**
+
+## Coluna1 {width="50%"}
+
+### Linha1 {height="100%"}
+
+:::: {.card title="Acidentes envolvendo ocupantes de automóveis"}
+::: panel-tabset
+### Caracterização
+
+Os acidentes envolvendo ocupantes de automóveis são classificados na CID-10 como: 
+
+- **V40** Ocupante de um automóvel traumatizado em colisão com um pedestre ou um animal; 
+- **V41** Ocupante de um automóvel traumatizado em colisão com um veículo a pedal; 
+- **V42** Ocupante de um automóvel traumatizado em colisão com outro veículo a motor de duas ou três rodas;
+- **V43** Ocupante de um automóvel traumatizado em colisão com um automóvel, "pick up" ou caminhonete; 
+- **V44** Ocupante de um automóvel traumatizado em colisão com um veículo de transporte pesado ou um ônibus;
+- **V45** Ocupante de um automóvel traumatizado em colisão com um trem ou um veículo ferroviário; 
+- **V46** Ocupante de um automóvel traumatizado em colisão com outro veículo não-motorizado; 
+- **V47** Ocupante de um automóvel traumatizado em colisão com um objeto fixo ou parado; 
+- **V48** Ocupante de um automóvel traumatizado em um acidente de transporte sem colisã; 
+- **V49** Ocupante de um automóvel traumatizado em outro acidentes de transporte e em acidentes de transporte não especificados.
+
+### Fatores Principais
+
+Aumento de renda da população significa maior demanda por transporte privado. O crescimento da venda de automóveis em determinadas regiões do País resultou em uma maior quantidade de veículos nas vias, elevando os conflitos de trânsito. 
+
+Um fator importante é a idade (15 a 29 anos) e gênero (masculino), indicando que a população jovem masculina possui maior taxa de mortalidade por acidente de carro, provavelmente associada a agressividade no trânsito, imprudência e uso de álcool. 
+
+É necessário um foco especial em termos de políticas públicas para mitigação da mortalidade por acidente de carro em cidades de renda baixa e média, com predominância de população jovem, que estão passando por fortes aumentos de renda nos últimos anos. 
+
+
+### Políticas de prevenção
+
+Após a aplicação da Lei Seca (Lei 11.705/2008) observa-se uma ligeira redução dos óbitos por acidentes de trânsito. É somente após a implementação da "tolerância zero" e aumento do valor da multa, em 2012, que o número de óbitos de acidentes de automóvel obteve queda brusca, demonstrando a importância do aumento da fiscalização e das campanhas de prevenção. 
+
+Ainda assim, as mortes por acidente de trânsito ocupam a segunda posição no ranking de mortes por causas externas, atrás apenas de homicídios.
+
+Algumas estratégias para redução dos acidentes de trânsito são:
+
+- intensificação da fiscalização em períodos festivos (ex: Carnaval);
+- operações com mais inteligência, avaliando áreas e horários de abordagem mais efetivos para prevenção de acidentes;
+- investimento na mobilidade urbana de transportes públicos.
+
+### Referências
+
+Links acessados:
+
+- https://portal.afya.com.br/codigos/XX/grupo/V40-V49
+- https://agenciabrasil.ebc.com.br/geral/noticia/2016-02/lei-seca-reduziu-acidentes-mas-e-preciso-pensar-em-alternativas-ao-carro
+- https://www.ipea.gov.br/portal/publicacao-item?id=1dcea94b-4954-444a-a67b-1d843b27a3cf
+- https://www.ipea.gov.br/portal/publicacao-item?id=1dcea94b-4954-444a-a67b-1d843b27a3cf
+
+
+:::
+::::
+
+## Coluna2 {width="50%"}
+
+### Linha1 {height="45%"}
+
+```{r}
+#| component: valuebox
+#| title: Total de Óbitos no Brasil (2000–2024)
+list(
+  icon = "car-front-fill",
+  color = "danger",
+  value = format(total_obitos_br, big.mark = ".", decimal.mark = ",")
+)
+```
+
+```{r}
+#| component: valuebox
+#| title: Taxa de Mortalidade Média (/100 mil)
+list(
+  icon = "exclamation-octagon",
+  color = "success",
+  value = format(taxa_br_media, decimal.mark = ",")
+)
+```
+
+### Linha2 {.tabset height="55%"}
+
+```{r}
+#| title: Evolução temporal da Taxa de Óbitos por Acidentes de Carro
+#| fig-width: 5
+#| fig-height: 3.2
+ggplot(obitos_total, aes(x = as.numeric(as.character(Ano)), y = Taxa_mortalidade)) +
+  geom_line(color = "#1f78b4", linewidth = 1.2) +
+  geom_point(color = "#1f78b4", size = 1.8) +
+  scale_x_continuous(
+    breaks = seq(
+      min(as.numeric(as.character(obitos_total$Ano)), na.rm = TRUE),
+      max(as.numeric(as.character(obitos_total$Ano)), na.rm = TRUE),
+      by = 5
+    )
+  ) +
+  labs(x = "Ano", y = "Taxa de Mortalidade (/100 mil)") +
+  theme_minimal(base_size = 10)
+
+```
+
+# **Análises**
+
+## Coluna1 {.sidebar width="35%"}
+
+:::: {.card title="Discussão"}
+
+
+Análises relevantes:
+
+- **Condições socioeconômicas:** Regiões com população com maior poder aquisitivo possuem mais carros e, consequentemente, maior circulação e maior possibilidade de acidentes. No entanto, estados que possuem maior infraestrutura nas estradas e investem mais na segurança viária apresentam menor taxa de mortalidade por acidentes de automóvel, como é o caso de Rio de Janeiro e São Paulo;
+- **Gênero:** Parte significativa dos óbitos de ocupantes de automóvel é do gênero masculino, como observado no Brasil e internacionalmente. Estudos apontam que, por questões sociais de gênero, homens podem expressar maiores sentimentos de superioridade e onipotência no trânsito.
+- **Idade:** Assim como no restante do mundo, no Brasil a população mais jovem representa uma população de risco no trânsito por apresentarem, geralmente, características de inexperiência na condução, impulsividade e uso prejudicial de álcool e outras drogas.
+
+::::
+
+## Coluna2 {.tabset width="65%"}
+
+```{r}
+#| title: "Evolução temporal entre Brasil e Regiões"
+#| fig-width: 8
+#| fig-height: 5
+
+
+# Tabela de referência: 0 = Brasil e 1–5 = Grandes Regiões (IBGE)
+mapa_regioes <- c(
+  "0" = "Brasil",
+  "1" = "Norte",
+  "2" = "Nordeste",
+  "3" = "Sudeste",
+  "4" = "Sul",
+  "5" = "Centro-Oeste"
+)
+
+# Paleta de cores harmonizada com o tema Sandstone + Azul Escuro do seu dashboard
+cores_regioes <- c(
+  "Brasil"       = "#f47c3c", # Laranja Sandstone 
+  "Norte"        = "#93c54b", # Verde-oliva Sandstone
+  "Nordeste"     = "#d9534f", # Vermelho-tijolo Sandstone
+  "Sudeste"      = "#134b70", # Azul escuro 
+  "Sul"          = "#29abe0", # Azul-celeste Sandstone
+  "Centro-Oeste" = "#8e8c84"  # Cinza-areia Sandstone
+)
+
+# 1. Filtra apenas Brasil (0) e Regiões (1 a 5)
+dados_regioes <- dados |>
+  mutate(Cod_char = as.character(Cod_local)) |>
+  filter(Cod_char %in% names(mapa_regioes),
+         Sexo == "Total",
+         Faixa_etaria == "Total") |>
+  mutate(
+    Local = factor(
+      mapa_regioes[Cod_char],
+      levels = c("Brasil", "Norte", "Nordeste", "Sudeste", "Sul", "Centro-Oeste")
+    ),
+    Ano_num = as.numeric(as.character(Ano))
+  ) |>
+  arrange(Local, Ano_num)
+
+# 2. Objeto compartilhado para o filtro múltiplo
+sd_reg <- SharedData$new(dados_regioes, key = ~Local, group = "grupo_regioes")
+
+# 3. Filtro que permite escolher VÁRIAS regiões ao mesmo tempo (multiple = TRUE)
+filtro_regioes <- filter_select(
+  id = "filtro_multi_regioes",
+  label = "Regiões de escolha:",
+  sharedData = sd_reg,
+  group = ~Local,
+  multiple = TRUE
+)
+
+# 4. Gráfico de linhas e pontos interativo
+grafico_regioes <- plot_ly(
+  data = sd_reg,
+  x = ~Ano_num,
+  y = ~Taxa_mortalidade,
+  color = ~Local,
+  colors = cores_regioes,
+  type = "scatter",
+  mode = "lines+markers",
+  line = list(width = 2.5),
+  marker = list(size = 6),
+  hovertemplate = paste(
+    "<b>%{fullData.name}</b> (%{x})<br>",
+    "Taxa de Mortalidade: %{y:.2f} Óbitos / 100 mil pessoas<extra></extra>"
+  )
+) |>
+  layout(
+    xaxis = list(
+      title = "Ano",
+      dtick = 5, # Marca os anos de 5 em 5 no eixo X, mantendo todos os pontos
+      tick0 = min(dados_regioes$Ano_num, na.rm = TRUE)
+    ),
+    yaxis = list(title = "Taxa de Mortalidade (Óbitos / 100 mil pessoas)"),
+    legend = list(
+      orientation = "h", # Legenda horizontal no topo para economizar altura
+      x = 0.5,
+      xanchor = "center",
+      y = 1.12
+    ),
+    margin = list(l = 55, r = 20, t = 35, b = 40)
+  ) |>
+  config(displayModeBar = FALSE)
+
+# 5. Exibe o seletor múltiplo acima do gráfico
+bscols(
+  widths = c(12, 12),
+  filtro_regioes,
+  grafico_regioes
+)
+```
+
+
+```{r}
+#| title: "Comparação entre Brasil e UFs" 
+#| fig-width: 4.5
+#| fig-height: 3.2
+
+# Tabela de referência: 0 = Brasil e 11–53 = UFs (IBGE)
+mapa_locais <- c(
+  "0"  = "Brasil",
+  "11" = "RO", "12" = "AC", "13" = "AM", "14" = "RR", "15" = "PA", "16" = "AP", "17" = "TO",
+  "21" = "MA", "22" = "PI", "23" = "CE", "24" = "RN", "25" = "PB", "26" = "PE", "27" = "AL", "28" = "SE", "29" = "BA",
+  "31" = "MG", "32" = "ES", "33" = "RJ", "35" = "SP",
+  "41" = "PR", "42" = "SC", "43" = "RS",
+  "50" = "MS", "51" = "MT", "52" = "GO", "53" = "DF"
+)
+
+# 1. Filtra Brasil (0) e UFs (exclui Regiões 1 a 5)
+dados_ufs <- dados |>
+  mutate(Cod_char = as.character(Cod_local)) |>
+  filter(Cod_char %in% names(mapa_locais),
+         Sexo == "Total",
+         Faixa_etaria == "Total") |>
+  mutate(
+    Local = ifelse(Cod_char %in% names(mapa_locais), mapa_locais[Cod_char], Cod_char),
+    Destaque = ifelse(Cod_char == "0", "Brasil", "UF"),
+    Ano = as.factor(Ano)
+  ) |>
+  arrange(Ano, Taxa_mortalidade)
+
+# 2. Objeto compartilhado para o filtro interativo
+sd <- SharedData$new(dados_ufs)
+
+# 3. Filtro interativo de Ano
+filtro_ano <- filter_select(
+  id = "filtro_ano_uf",
+  label = "Ano de escolha:",
+  sharedData = sd,
+  group = ~Ano,
+  multiple = FALSE
+)
+
+# 4. Gráfico de barras horizontais interativo
+grafico_uf <- plot_ly(
+  data = sd,
+  x = ~Taxa_mortalidade,
+  y = ~Local,
+  color = ~Destaque,
+  colors = c("Brasil" = "#f47c3c", "UF" = "#134b70"), # Laranja Sandstone vs Azul Escuro
+  type = "bar",
+  orientation = "h",
+  hovertemplate = paste(
+    "<b>%{y}</b> (%{customdata})<br>",
+    "Taxa de Mortalidade: %{x:.2f} Óbitos / 100 mil pessoas<extra></extra>"
+  ),
+  customdata = ~Ano
+) %>%
+  layout(
+    xaxis = list(title = "Taxa de Mortalidade (Óbitos / 100 mil pessoas)"),
+    yaxis = list(
+      title = "",
+      categoryorder = "total ascending",
+      tickfont = list(size = 10)
+    ),
+    showlegend = FALSE,
+    margin = list(l = 55, r = 20, t = 10, b = 40)
+  ) %>%
+  config(displayModeBar = FALSE)
+
+# 5. Exibe filtro + gráfico juntos
+bscols(
+  widths = c(12, 12),
+  filtro_ano,
+  grafico_uf
+)
+```
+
+```{r}
+#| title: "Pirâmide Etária da Taxa de Mortalidade (2000–2024)"
+library(dplyr)
+library(plotly)
+
+# Ordem cronológica exata (da base para o topo da pirâmide)
+ordem_idades <- c(
+  "<5 anos", "5 a 9 anos", "10 a 14 anos", "15 a 19 anos",
+  "20 a 24 anos", "25 a 29 anos", "30 a 34 anos", "35 a 39 anos",
+  "40 a 44 anos", "45 a 49 anos", "50 a 54 anos", "55 a 59 anos",
+  "60 a 64 anos", "65 a 69 anos", "70 a 74 anos", "75 a 79 anos",
+  "80 anos ou mais"
+)
+
+# 1. Filtra Brasil (0), calcula a média dos anos por Faixa Etária e Sexo
+df_piramide <- dados %>%
+  filter(
+    Cod_local == "0",
+    Faixa_etaria != "Total",
+    Sexo %in% c("M", "F")
+  ) |>
+  mutate(
+    Faixa_etaria = factor(Faixa_etaria, levels = ordem_idades),
+    Sexo_label = factor(
+      ifelse(Sexo == "M", "Masculino", "Feminino"),
+      levels = c("Masculino", "Feminino"))
+    ) |>
+  group_by(Faixa_etaria, Sexo_label) |>
+  summarise(
+    Taxa_media = mean(Taxa_mortalidade, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  mutate(
+    # Masculino vai para a esquerda (negativo) e Feminino para a direita (positivo)
+    Taxa_plot = ifelse(Sexo_label == "Masculino", -Taxa_media, Taxa_media)
+  ) |>
+  arrange(Sexo_label, Faixa_etaria) 
+
+# 2. Calcula limite simétrico para o eixo X ficar centralizado no zero
+max_taxa <- ceiling(max(df_piramide$Taxa_media, na.rm = TRUE) / 10) * 10
+breaks_x <- seq(-max_taxa, max_taxa, length.out = 5)
+
+# 3. Gráfico da Pirâmide Etária
+plot_ly(
+  data = df_piramide,
+  x = ~Taxa_plot,
+  y = ~Faixa_etaria,
+  color = ~Sexo_label,
+  colors = c("Masculino" = "#134b70", "Feminino" = "#93c54b"), 
+  type = "bar",
+  orientation = "h",
+  customdata = ~Taxa_media,
+  hovertemplate = paste(
+    "<b>%{y}</b> (%{fullData.name})<br>",
+    "Taxa média: %{customdata:.2f} Óbitos / 100 mil pessoas<extra></extra>"
+  )
+) %>%
+  layout(
+    barmode = "overlay",
+    xaxis = list(
+      title = "Taxa média (Óbitos / 100 mil pessoas)",
+      range = c(-max_taxa, max_taxa),
+      tickvals = breaks_x,
+      ticktext = abs(breaks_x)
+    ),
+    yaxis = list(
+      title = "",
+      categoryorder = "array",
+      categoryarray = ~levels(Faixa_etaria),
+      dtick = 1, 
+      tickfont = list(size = 8.5) 
+    ),
+    legend = list(
+      orientation = "h",
+      x = 0.5,
+      xanchor = "center",
+      y = 1.12
+    ),
+    margin = list(l = 95, r = 20, t = 30, b = 40)
+  ) %>%
+  config(displayModeBar = FALSE)
+```
+
+```{r}
+#| title: "Evolução temporal por sexo no Brasil"
+
+# 1. Filtra Brasil (0), todas as idades ("Total") e inclui Masculino, Feminino e Total
+df_sexo_tempo <- dados |>
+  filter(
+    Cod_local == "0",
+    Faixa_etaria == "Total",
+    Sexo %in% c("M", "F", "Total")
+  ) |>
+  mutate(
+    Ano_num = as.numeric(as.character(Ano)),
+    Serie = factor(
+      case_when(
+        Sexo == "M" ~ "Masculino",
+        Sexo == "F" ~ "Feminino",
+        Sexo == "Total" ~ "Total"
+      ),
+      levels = c("Masculino", "Total", "Feminino")
+    )
+  )
+
+
+# 2. Gráfico de linhas com estilos distintos (sólidas para sexos, tracejada para Total)
+p <- ggplot(df_sexo_tempo, aes(
+  x = Ano_num,
+  y = Taxa_mortalidade,
+  color = Serie,
+  linetype = Serie,
+  group = Serie,
+  text = paste0(
+    "<b>", Serie, "</b> (", Ano_num, ")<br>",
+    "Taxa de Mortalidade: ", round(Taxa_mortalidade, 2), " Óbitos / 100 mil pessoas"
+  )
+)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 1.8) +
+  scale_color_manual(values = c(
+    "Masculino"    = "#134b70",
+    "Total"        = "#f47c3c",
+    "Feminino"     = "#93c54b"
+  )) +
+  scale_linetype_manual(values = c(
+    "Masculino"    = "solid",
+    "Total"        = "dashed",
+    "Feminino"     = "solid"
+  )) +
+  scale_x_continuous(breaks = seq(min(df_sexo_tempo$Ano_num), max(df_sexo_tempo$Ano_num), by = 5)) +
+  expand_limits(y = 0) +
+  labs(x = "Ano", y = "Taxa de Mortalidade (Óbitos / 100 mil pessoas)", color = NULL, linetype = NULL) +
+  theme_minimal(base_size = 10)
+
+ggplotly(p, tooltip = "text") |>
+  layout(
+    legend = list(orientation = "h", x = 0.5, xanchor = "center", y = 1.12),
+    margin = list(l = 55, r = 20, t = 35, b = 40)
+  ) %>%
+  config(displayModeBar = FALSE)
+```
+
+
+# **Municípios do RJ**
+
+
+```{r}
+df_rj_mun <- dados %>%
+  filter(
+    nchar(as.character(Cod_local)) == 6,
+    substr(as.character(Cod_local), 1, 2) == "33",
+    Sexo == "Total",
+    Faixa_etaria == "Total"
+  ) %>%
+  mutate(
+    code_muni_6 = as.character(Cod_local),
+    Ano = as.integer(Ano),
+    texto_hover = paste0(
+      "<b>", Nome_local, "</b> (", Ano, ")<br>",
+      "Taxa de Mortalidade: ", round(Taxa_mortalidade, 2), " / 100 mil pessoas<br>",
+      "Óbitos absolutos: ", Obitos
+    )
+  )
+
+df_rj_estado <- df_rj_mun %>%
+  group_by(Ano) %>%
+  summarise(
+    Obitos_tot = sum(Obitos, na.rm = TRUE),
+    Pop_tot = sum(Populacao, na.rm = TRUE),
+    Taxa_estado = (Obitos_tot / Pop_tot) * 100000,
+    .groups = "drop"
+  ) %>%
+  mutate(
+    texto_hover = paste0(
+      "<b>Total Estadual RJ</b> (", Ano, ")<br>",
+      "Taxa: ", round(Taxa_estado, 2), " / 100 mil hab.<br>",
+      "Óbitos absolutos: ", Obitos_tot
+    )
+  )
+
+
+malha_rj <- read_municipality(code_muni = "RJ", year = 2020, simplified = TRUE)
+
+if (!is.null(malha_rj)) {
+  malha_rj <- malha_rj %>%
+    mutate(code_muni_6 = substr(as.character(code_muni), 1, 6)) %>%
+    select(code_muni_6, geom)
+  saveRDS(malha_rj, "malha_rj.rds")
+  message("Salvo com sucesso!")
+}
+
+
+sf_rj_mapa <- malha_rj %>%
+  left_join(df_rj_mun, by = "code_muni_6")
+
+sd_mapa <- SharedData$new(sf_rj_mapa, group = "grupo_mapa_rj")
+sd_serie_rj <- SharedData$new(df_rj_mun, key = ~Nome_local, group = "grupo_serie_rj")
+```
+
+## Coluna1 {.sidebar width="30%"}
+
+
+```{r}
+filter_select(
+  id = "filtro_ano_rj",
+  label = "Ano (Mapa Coroplético):",
+  sharedData = sd_mapa,
+  group = ~Ano,
+  multiple = FALSE
+)
+
+filter_select(
+  id = "filtro_mun_rj",
+  label = "Comparar Município(s) com Total RJ:",
+  sharedData = sd_serie_rj,
+  group = ~Nome_local,
+  multiple = TRUE
+)
+```
+
+
+:::: {.card title="Discussão"}
+Análises relevantes:
+
+- **Municípios com maiores taxas de mortalidade:** Laje do Muriaé, Campos dos Goytacazes, Aperibé, Comendador Levy Gasparian;
+- Municípios menores possuem picos bruscos na série temporal dada a baixa população;
+- **Municípios com menores taxas de mortalidade:** Região Metropolitana.
+
+::::
+
+---
+
+## Coluna2 {width="35%"}
+
+```{r}
+#| title: Mapa Coroplético
+p_mapa <- ggplot(sd_mapa) +
+  geom_sf(aes(fill = Taxa_mortalidade, text = texto_hover), color = "white", linewidth = 0.15) +
+  scale_fill_viridis_c(
+    option = "magma",
+    direction = -1,
+    na.value = "grey90",
+    name = "Taxa\n(/100 mil)"
+  ) +
+  theme_void(base_size = 9)
+
+ggplotly(p_mapa, tooltip = "text") %>%
+  layout(margin = list(l = 0, r = 0, t = 10, b = 0))
+```
+
+## Coluna3 {width="35%"}
+
+```{r}
+#| title: Série Temporal
+plot_ly() %>%
+  add_trace(
+    data = sd_serie_rj,
+    x = ~Ano,
+    y = ~Taxa_mortalidade,
+    split = ~Nome_local,
+    color = ~Nome_local,
+    type = "scatter",
+    mode = "lines+markers",
+    text = ~texto_hover,
+    hoverinfo = "text",
+    line = list(width = 2),
+    marker = list(size = 5)
+  ) %>%
+  add_trace(
+    data = df_rj_estado,
+    x = ~Ano,
+    y = ~Taxa_estado,
+    name = "Total Estadual RJ",
+    type = "scatter",
+    mode = "lines+markers",
+    text = ~texto_hover,
+    hoverinfo = "text",
+    line = list(color = "#111111", width = 3, dash = "dash"),
+    marker = list(color = "#111111", size = 6)
+  ) %>%
+  highlight(
+    on = NULL,
+    off = NULL,
+    persistent = TRUE,
+    opacityDim = 0
+  ) %>%
+  layout(
+    xaxis = list(title = "Ano"),
+    yaxis = list(title = "Taxa de Mortalidade (Óbitos / 100 mil pessoas)"),
+    showlegend = FALSE,
+    margin = list(l = 45, r = 15, t = 15, b = 40)
+  )
+```
